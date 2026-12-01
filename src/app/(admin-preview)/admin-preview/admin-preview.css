@@ -1,0 +1,8 @@
+/*
+ * Admin Panel Preview only. The root layout renders the public site's mobile bottom navigation on every
+ * route; hide it while a preview page is mounted so the preview never shows public-site navigation.
+ * Loaded only by the /admin-preview layout.
+ */
+body:has([data-admin-preview-root]) > nav[aria-label="Sections"] {
+  display: none !important;
+}
