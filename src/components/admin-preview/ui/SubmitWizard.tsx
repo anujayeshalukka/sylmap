@@ -1,38 +1,29 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
+import { useState, type ReactNode } from "react";
 import { FileText } from "lucide-react";
-import { Button, Card, Input, Select, buttonClasses } from "@/components/ui";
-import {
-  SAMPLE_DOCUMENTS,
-  SAMPLE_PROGRAMMES,
-  SAMPLE_REGULATIONS,
-  SAMPLE_SOURCE_TYPES,
-  SAMPLE_UNIVERSITIES,
-} from "@/lib/admin-preview/sampleData";
-import { usePreview } from "@/lib/admin-preview/store";
-import type { NewSubmissionInput } from "@/lib/admin-preview/types";
-import { canSubmit, formatSampleId } from "@/lib/admin-preview/workflow";
+import { Button, Card, Input, Select } from "@/components/ui";
+import type { NewSubmissionInput, ReferenceOptions } from "@/lib/admin-preview/types";
 import { cn } from "@/lib/cn";
 import { typography } from "@/styles/tokens";
-import { PreviewPageHeader } from "./PreviewPageHeader";
 
-const STEPS = ["Sample document", "Metadata", "Provenance", "Applicability", "Review & submit"] as const;
+const STEPS = ["Document", "Metadata", "Provenance", "Applicability", "Review & submit"] as const;
 
-const EMPTY: NewSubmissionInput = {
-  documentName: "",
-  title: "",
-  university: SAMPLE_UNIVERSITIES[0],
-  programme: SAMPLE_PROGRAMMES[0],
-  regulation: SAMPLE_REGULATIONS[1],
-  coverage: "Semester 3 (sample)",
-  sourceType: SAMPLE_SOURCE_TYPES[0],
-  sourceReference: "https://example.org/sample-source",
-  applicability: "Sample statement: applicability as printed in the document.",
-};
+function emptyInput(options: ReferenceOptions): NewSubmissionInput {
+  return {
+    documentName: "",
+    title: "",
+    university: options.universities[0] ?? "",
+    programme: options.programmes[0] ?? "",
+    regulation: options.regulations[0] ?? "",
+    coverage: "",
+    sourceType: options.sourceTypes[0] ?? "",
+    sourceReference: "",
+    applicability: "",
+  };
+}
 
-function FieldLabel({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) {
+function FieldLabel({ htmlFor, children }: { htmlFor: string; children: ReactNode }) {
   return (
     <label htmlFor={htmlFor} className="text-xs font-semibold text-fg-secondary">
       {children}
@@ -40,72 +31,55 @@ function FieldLabel({ htmlFor, children }: { htmlFor: string; children: React.Re
   );
 }
 
-export function SubmitWizard() {
-  const { state, dispatch } = usePreview();
+export interface SubmitWizardProps {
+  options: ReferenceOptions;
+  /** Called with the completed input; returns the new submission's reference for the confirmation. */
+  onSubmit: (input: NewSubmissionInput) => string;
+  /** Initial values (e.g. sample text in the preview). */
+  defaults?: Partial<NewSubmissionInput>;
+  /** Note under the document choices (the preview explains that no file is uploaded). */
+  documentNote?: ReactNode;
+  submitLabel?: string;
+  /** Content shown after submission; receives the reference and a restart callback. */
+  renderSubmitted: (reference: string, restart: () => void) => ReactNode;
+}
+
+/**
+ * Contributor submission steps: document → metadata → provenance → applicability → review.
+ * Takes all choices and the submit handler as props (no data access). Reusable by the January Admin MVP;
+ * the document step would be replaced by a real file upload there.
+ */
+export function SubmitWizard({
+  options,
+  onSubmit,
+  defaults,
+  documentNote,
+  submitLabel = "Submit for review",
+  renderSubmitted,
+}: SubmitWizardProps) {
+  const initial = { ...emptyInput(options), ...defaults };
   const [step, setStep] = useState(0);
-  const [data, setData] = useState<NewSubmissionInput>(EMPTY);
-  const [submittedId, setSubmittedId] = useState<string | null>(null);
+  const [data, setData] = useState<NewSubmissionInput>(initial);
+  const [submittedRef, setSubmittedRef] = useState<string | null>(null);
   const set = (key: keyof NewSubmissionInput) => (value: string) => setData((d) => ({ ...d, [key]: value }));
 
-  const header = (
-    <PreviewPageHeader
-      title="Submit syllabus"
-      description="Illustrates the Syllabus Contributor's submission steps. You choose a placeholder document from a fixed list — no file is selected from your device and nothing is uploaded."
-    />
-  );
-
-  if (!canSubmit(state.role)) {
+  if (submittedRef) {
     return (
       <>
-        {header}
-        <p role="note" className="rounded-card border border-accent/30 bg-accent-fill/10 p-3 text-sm text-fg-body">
-          Only the Syllabus Contributor uploads and submits syllabus documents. You are viewing as the Super Admin.
-          Switch the simulated role above to try the submission steps.
-        </p>
-      </>
-    );
-  }
-
-  if (submittedId) {
-    return (
-      <>
-        {header}
-        <Card className="flex flex-col gap-3 p-4">
-          <h2 className={cn(typography.h3, "text-fg")}>Submitted (simulated): {submittedId}</h2>
-          <p className="text-sm text-fg-secondary">
-            The sample submission now appears in the submissions list as “Awaiting verification”. Switch to the Super Admin
-            role to verify, review and publish it. Nothing has been stored.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Link href="/admin-preview/submissions" className={buttonClasses("secondary", "sm")}>
-              View submissions
-            </Link>
-            <Button
-              variant="neutral"
-              onClick={() => {
-                setSubmittedId(null);
-                setData(EMPTY);
-                setStep(0);
-              }}
-            >
-              Start another sample submission
-            </Button>
-          </div>
-        </Card>
+        {renderSubmitted(submittedRef, () => {
+          setSubmittedRef(null);
+          setData(initial);
+          setStep(0);
+        })}
       </>
     );
   }
 
   const canContinue =
-    (step === 0 && data.documentName !== "") ||
-    (step === 1 && data.title.trim() !== "") ||
-    step === 2 ||
-    step === 3;
+    (step === 0 && data.documentName !== "") || (step === 1 && data.title.trim() !== "") || step === 2 || step === 3;
 
   return (
     <>
-      {header}
-
       <ol aria-label="Submission steps" className="flex flex-wrap gap-2">
         {STEPS.map((label, i) => (
           <li
@@ -128,8 +102,8 @@ export function SubmitWizard() {
       <Card className="flex flex-col gap-4 p-4">
         {step === 0 && (
           <fieldset className="flex flex-col gap-2">
-            <legend className={cn(typography.h3, "text-fg mb-2")}>Choose a placeholder document</legend>
-            {SAMPLE_DOCUMENTS.map((doc) => (
+            <legend className={cn(typography.h3, "text-fg mb-2")}>Choose a document</legend>
+            {options.documents.map((doc) => (
               <label
                 key={doc}
                 className={cn(
@@ -139,7 +113,7 @@ export function SubmitWizard() {
               >
                 <input
                   type="radio"
-                  name="sample-document"
+                  name="submission-document"
                   value={doc}
                   checked={data.documentName === doc}
                   onChange={() => set("documentName")(doc)}
@@ -147,9 +121,9 @@ export function SubmitWizard() {
                 />
                 <FileText className="w-5 h-5 text-fg-faint" aria-hidden />
                 <span className="text-sm text-fg-body">{doc}</span>
-                <span className="ml-auto text-xs text-fg-muted">Placeholder — no file</span>
               </label>
             ))}
+            {documentNote && <p className="text-xs text-fg-muted">{documentNote}</p>}
           </fieldset>
         )}
 
@@ -157,19 +131,19 @@ export function SubmitWizard() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="flex flex-col gap-1 sm:col-span-2">
               <FieldLabel htmlFor="f-title">Document title (as printed) — required</FieldLabel>
-              <Input id="f-title" value={data.title} onChange={(e) => set("title")(e.target.value)} placeholder="Sample Syllabus Document" />
+              <Input id="f-title" value={data.title} onChange={(e) => set("title")(e.target.value)} />
             </div>
             <div className="flex flex-col gap-1">
               <FieldLabel htmlFor="f-university">University</FieldLabel>
-              <Select id="f-university" value={data.university} onChange={(e) => set("university")(e.target.value)} options={[...SAMPLE_UNIVERSITIES]} />
+              <Select id="f-university" value={data.university} onChange={(e) => set("university")(e.target.value)} options={options.universities} />
             </div>
             <div className="flex flex-col gap-1">
               <FieldLabel htmlFor="f-programme">Programme</FieldLabel>
-              <Select id="f-programme" value={data.programme} onChange={(e) => set("programme")(e.target.value)} options={[...SAMPLE_PROGRAMMES]} />
+              <Select id="f-programme" value={data.programme} onChange={(e) => set("programme")(e.target.value)} options={options.programmes} />
             </div>
             <div className="flex flex-col gap-1">
               <FieldLabel htmlFor="f-regulation">Regulation / scheme</FieldLabel>
-              <Select id="f-regulation" value={data.regulation} onChange={(e) => set("regulation")(e.target.value)} options={[...SAMPLE_REGULATIONS]} />
+              <Select id="f-regulation" value={data.regulation} onChange={(e) => set("regulation")(e.target.value)} options={options.regulations} />
             </div>
             <div className="flex flex-col gap-1">
               <FieldLabel htmlFor="f-coverage">Coverage (semester / year)</FieldLabel>
@@ -182,14 +156,14 @@ export function SubmitWizard() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="flex flex-col gap-1">
               <FieldLabel htmlFor="f-source-type">Source type</FieldLabel>
-              <Select id="f-source-type" value={data.sourceType} onChange={(e) => set("sourceType")(e.target.value)} options={[...SAMPLE_SOURCE_TYPES]} />
+              <Select id="f-source-type" value={data.sourceType} onChange={(e) => set("sourceType")(e.target.value)} options={options.sourceTypes} />
             </div>
             <div className="flex flex-col gap-1">
-              <FieldLabel htmlFor="f-source-ref">Source reference (text only, never opened)</FieldLabel>
+              <FieldLabel htmlFor="f-source-ref">Source reference</FieldLabel>
               <Input id="f-source-ref" value={data.sourceReference} onChange={(e) => set("sourceReference")(e.target.value)} />
             </div>
             <p className="sm:col-span-2 text-xs text-fg-muted">
-              In the January release, the Super Admin verifies the document&apos;s official source before academic review.
+              The Super Admin verifies the document&apos;s official source before academic review.
             </p>
           </div>
         )}
@@ -211,7 +185,7 @@ export function SubmitWizard() {
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
             {(
               [
-                ["Placeholder document", data.documentName],
+                ["Document", data.documentName],
                 ["Title", data.title],
                 ["University", data.university],
                 ["Programme", data.programme],
@@ -241,15 +215,8 @@ export function SubmitWizard() {
               Continue
             </Button>
           ) : (
-            <Button
-              variant="primary"
-              onClick={() => {
-                const id = formatSampleId(state.nextNumber);
-                dispatch({ type: "submit", input: data });
-                setSubmittedId(id);
-              }}
-            >
-              Submit for review (simulated)
+            <Button variant="primary" onClick={() => setSubmittedRef(onSubmit(data))}>
+              {submitLabel}
             </Button>
           )}
         </div>

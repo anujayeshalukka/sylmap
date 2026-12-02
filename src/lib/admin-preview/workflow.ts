@@ -14,18 +14,18 @@ import type {
   AuditAction,
   NewSubmissionInput,
   PreviewAction,
-  PreviewRole,
+  AdminRole,
   PreviewState,
   SubmissionStatus,
   WorkflowActionKind,
 } from "./types";
 
-export const ACTOR_NAMES: Record<PreviewRole, string> = {
+export const ACTOR_NAMES: Record<AdminRole, string> = {
   super_admin: "Sample Super Admin",
   contributor: "Sample Contributor",
 };
 
-const ALLOWED: Record<PreviewRole, Partial<Record<SubmissionStatus, WorkflowActionKind[]>>> = {
+const ALLOWED: Record<AdminRole, Partial<Record<SubmissionStatus, WorkflowActionKind[]>>> = {
   contributor: {
     submitted: ["cancel"],
     returned: ["resubmit"],
@@ -60,12 +60,12 @@ const AUDIT_ACTION: Record<WorkflowActionKind, AuditAction> = {
 export const REASON_REQUIRED: ReadonlySet<WorkflowActionKind> = new Set(["cancel", "return", "reject"]);
 
 /** Actions the given role may take on a submission in the given status. */
-export function allowedActions(role: PreviewRole, status: SubmissionStatus): WorkflowActionKind[] {
+export function allowedActions(role: AdminRole, status: SubmissionStatus): WorkflowActionKind[] {
   return ALLOWED[role][status] ?? [];
 }
 
 /** True when the role may create new submissions (Contributor only). */
-export function canSubmit(role: PreviewRole): boolean {
+export function canSubmit(role: AdminRole): boolean {
   return role === "contributor";
 }
 
@@ -158,12 +158,4 @@ function trimInput(input: NewSubmissionInput): NewSubmissionInput {
     applicability: input.applicability.trim(),
     documentName: input.documentName.trim(),
   };
-}
-
-/** Deterministic display format (UTC) so server and client render identical text. */
-export function formatTime(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())} UTC`;
 }

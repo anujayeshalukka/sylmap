@@ -2,21 +2,10 @@
 
 import { useState } from "react";
 import { Button, type ButtonVariant } from "@/components/ui";
-import { usePreview } from "@/lib/admin-preview/store";
-import type { SampleSubmission, WorkflowActionKind } from "@/lib/admin-preview/types";
-import { REASON_REQUIRED, allowedActions } from "@/lib/admin-preview/workflow";
+import type { AdminRole, SubmissionStatus, WorkflowActionKind } from "@/lib/admin-preview/types";
 import { cn } from "@/lib/cn";
 import { typography } from "@/styles/tokens";
-
-const ACTION_LABELS: Record<WorkflowActionKind, string> = {
-  verify: "Verify provenance",
-  approve: "Approve",
-  return: "Return for correction",
-  reject: "Reject",
-  publish: "Publish",
-  cancel: "Cancel submission",
-  resubmit: "Resubmit",
-};
+import { ACTION_LABELS } from "./StatusPill";
 
 const ACTION_VARIANT: Record<WorkflowActionKind, ButtonVariant> = {
   verify: "secondary",
@@ -28,10 +17,10 @@ const ACTION_VARIANT: Record<WorkflowActionKind, ButtonVariant> = {
   cancel: "danger",
 };
 
-function waitingMessage(submission: SampleSubmission, role: "super_admin" | "contributor"): string {
-  switch (submission.status) {
+function waitingMessage(status: SubmissionStatus, role: AdminRole): string {
+  switch (status) {
     case "published":
-      return "Published records cannot be unpublished. Corrections would use a replacement submission (January release).";
+      return "Published records cannot be unpublished. Corrections use a replacement submission.";
     case "rejected":
     case "cancelled":
       return "This submission is closed. No further actions are available.";
@@ -44,17 +33,43 @@ function waitingMessage(submission: SampleSubmission, role: "super_admin" | "con
   }
 }
 
-/** Actions the current simulated role may take on one submission. */
-export function WorkflowPanel({ submission }: { submission: SampleSubmission }) {
-  const { state, dispatch } = usePreview();
+export interface WorkflowPanelProps {
+  submissionId: string;
+  status: SubmissionStatus;
+  role: AdminRole;
+  /** Actions permitted by the workflow rules (computed by the caller, not by this component). */
+  actions: WorkflowActionKind[];
+  /** Whether an action needs a reason before it can be confirmed. */
+  requiresReason: (kind: WorkflowActionKind) => boolean;
+  onAction: (kind: WorkflowActionKind, reason?: string) => void;
+  /** Appended to button labels, e.g. "(simulated)" in the preview. */
+  labelSuffix?: string;
+  /** Message shown after an action, e.g. "recorded in the audit history". */
+  confirmationText?: string;
+}
+
+/**
+ * Buttons for the permitted workflow actions, with a reason step where required.
+ * Contains no workflow rules and no data access — reusable by the January Admin MVP.
+ */
+export function WorkflowPanel({
+  submissionId,
+  status,
+  role,
+  actions,
+  requiresReason,
+  onAction,
+  labelSuffix,
+  confirmationText = "Recorded in the audit history.",
+}: WorkflowPanelProps) {
   const [pending, setPending] = useState<WorkflowActionKind | null>(null);
   const [reason, setReason] = useState("");
   const [lastAction, setLastAction] = useState<string | null>(null);
-  const actions = allowedActions(state.role, submission.status);
+  const label = (kind: WorkflowActionKind) => (labelSuffix ? `${ACTION_LABELS[kind]} ${labelSuffix}` : ACTION_LABELS[kind]);
 
   const run = (kind: WorkflowActionKind, withReason?: string) => {
-    dispatch({ type: "workflow", kind, id: submission.id, reason: withReason });
-    setLastAction(`${ACTION_LABELS[kind]} — recorded in the audit history (simulated).`);
+    onAction(kind, withReason);
+    setLastAction(`${ACTION_LABELS[kind]} — ${confirmationText}`);
     setPending(null);
     setReason("");
   };
@@ -64,7 +79,7 @@ export function WorkflowPanel({ submission }: { submission: SampleSubmission }) 
       <h3 className={cn(typography.label, "text-fg")}>Actions</h3>
 
       {actions.length === 0 ? (
-        <p className={cn(typography.bodySecondary, "text-fg-muted")}>{waitingMessage(submission, state.role)}</p>
+        <p className={cn(typography.bodySecondary, "text-fg-muted")}>{waitingMessage(status, role)}</p>
       ) : (
         <div className="flex flex-wrap gap-2">
           {actions.map((kind) => (
@@ -73,9 +88,9 @@ export function WorkflowPanel({ submission }: { submission: SampleSubmission }) 
               variant={ACTION_VARIANT[kind]}
               size="sm"
               aria-pressed={pending === kind || undefined}
-              onClick={() => (REASON_REQUIRED.has(kind) ? setPending(kind) : run(kind))}
+              onClick={() => (requiresReason(kind) ? setPending(kind) : run(kind))}
             >
-              {ACTION_LABELS[kind]} (simulated)
+              {label(kind)}
             </Button>
           ))}
         </div>
@@ -83,20 +98,19 @@ export function WorkflowPanel({ submission }: { submission: SampleSubmission }) 
 
       {pending && (
         <div className="flex flex-col gap-2 rounded-card border border-line/15 bg-canvas/60 p-3">
-          <label htmlFor={`reason-${submission.id}`} className="text-xs font-semibold text-fg-secondary">
+          <label htmlFor={`reason-${submissionId}`} className="text-xs font-semibold text-fg-secondary">
             Reason for “{ACTION_LABELS[pending]}” (required)
           </label>
           <textarea
-            id={`reason-${submission.id}`}
+            id={`reason-${submissionId}`}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             rows={2}
             className="w-full rounded-card border border-line/20 bg-canvas/80 px-3 py-2 text-sm text-fg outline-none focus:border-accent"
-            placeholder="Sample reason"
           />
           <div className="flex gap-2">
             <Button variant={ACTION_VARIANT[pending]} size="sm" disabled={!reason.trim()} onClick={() => run(pending, reason)}>
-              Confirm (simulated)
+              {labelSuffix ? `Confirm ${labelSuffix}` : "Confirm"}
             </Button>
             <Button variant="ghost" size="sm" onClick={() => { setPending(null); setReason(""); }}>
               Back

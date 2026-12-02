@@ -4,9 +4,10 @@ import { useState } from "react";
 import { Tabs, tabPanelProps } from "@/components/ui";
 import { usePreview } from "@/lib/admin-preview/store";
 import type { SubmissionStatus } from "@/lib/admin-preview/types";
-import { PreviewPageHeader } from "./PreviewPageHeader";
-import { SubmissionDetail } from "./SubmissionDetail";
-import { SubmissionTable } from "./SubmissionTable";
+import { PageHeader } from "../ui/PageHeader";
+import { SubmissionTable } from "../ui/SubmissionTable";
+import { ConnectedSubmissionDetail } from "./ConnectedSubmissionDetail";
+import { PREVIEW_STATUS_LABELS } from "./previewLabels";
 
 const STAGES: Array<{ id: string; label: string; status: SubmissionStatus; help: string }> = [
   {
@@ -42,7 +43,7 @@ export function ReviewView() {
 
   return (
     <>
-      <PreviewPageHeader
+      <PageHeader
         title="Review & publish"
         description="Illustrates the Super Admin's separate steps: provenance verification, academic review and explicit publication. Each step is recorded separately in the audit history."
       />
@@ -70,8 +71,15 @@ export function ReviewView() {
 
       <div {...tabPanelProps(TABS_ID, current.id)} className="flex flex-col gap-4">
         <p className="text-sm text-fg-secondary">{current.help}</p>
-        <SubmissionTable submissions={rows} selectedId={selectedId} onSelect={setSelectedId} caption={`${current.label} queue`} />
-        {selected && <SubmissionDetail submission={selected} />}
+        <SubmissionTable
+          submissions={rows}
+          selectedId={selectedId}
+          onSelect={setSelectedId}
+          caption={`${current.label} queue`}
+          emptyMessage="No sample submissions at this stage."
+          statusLabels={PREVIEW_STATUS_LABELS}
+        />
+        {selected && <ConnectedSubmissionDetail submission={selected} />}
       </div>
     </>
   );

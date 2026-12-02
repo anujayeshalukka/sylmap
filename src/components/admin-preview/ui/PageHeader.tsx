@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { typography } from "@/styles/tokens";
 
-export function PreviewPageHeader({
+/** Page title, description and optional actions. Reusable by the January Admin MVP. */
+export function PageHeader({
   title,
   description,
   actions,

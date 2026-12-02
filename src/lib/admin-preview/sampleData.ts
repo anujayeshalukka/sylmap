@@ -4,20 +4,29 @@
  * Every value is a placeholder. No real university, programme, regulation, course code, person or source
  * document is represented. Must keep type-only imports so it can run under `node --test`.
  */
-import type { AuditAction, AuditEntry, PreviewState, SampleSubmission, SubmissionStatus } from "./types";
+import type { AuditAction, AuditEntry, PreviewState, ReferenceOptions, Submission, SubmissionStatus } from "./types";
 
-export const SAMPLE_UNIVERSITIES = ["Sample University A", "Sample University B"] as const;
-export const SAMPLE_PROGRAMMES = ["Sample UG Engineering Programme 1", "Sample UG Engineering Programme 2"] as const;
-export const SAMPLE_REGULATIONS = ["REG-SAMPLE-2024", "REG-SAMPLE-2025"] as const;
-export const SAMPLE_SOURCE_TYPES = [
+const SAMPLE_UNIVERSITIES = ["Sample University A", "Sample University B"] as const;
+const SAMPLE_PROGRAMMES = ["Sample UG Engineering Programme 1", "Sample UG Engineering Programme 2"] as const;
+const SAMPLE_REGULATIONS = ["REG-SAMPLE-2024", "REG-SAMPLE-2025"] as const;
+const SAMPLE_SOURCE_TYPES = [
   "Official university website (sample)",
   "Official university notification (sample)",
 ] as const;
-export const SAMPLE_DOCUMENTS = [
+const SAMPLE_DOCUMENTS = [
   "sample-syllabus-placeholder-A.pdf",
   "sample-syllabus-placeholder-B.pdf",
   "sample-syllabus-placeholder-C.pdf",
 ] as const;
+
+/** Sample choices for the submission form. The only place the UI receives reference lists from. */
+export const SAMPLE_OPTIONS: ReferenceOptions = {
+  universities: [...SAMPLE_UNIVERSITIES],
+  programmes: [...SAMPLE_PROGRAMMES],
+  regulations: [...SAMPLE_REGULATIONS],
+  sourceTypes: [...SAMPLE_SOURCE_TYPES],
+  documents: [...SAMPLE_DOCUMENTS],
+};
 
 const SUPER_ADMIN = "Sample Super Admin";
 const CONTRIBUTOR = "Sample Contributor";
@@ -70,7 +79,7 @@ function sampleId(n: number): string {
 
 /** Builds a fresh copy of the initial sample state (used on load and on "Reset sample data"). */
 export function createInitialState(): PreviewState {
-  const submissions: SampleSubmission[] = [];
+  const submissions: Submission[] = [];
   const audit: AuditEntry[] = [];
 
   for (const seed of SEEDS) {

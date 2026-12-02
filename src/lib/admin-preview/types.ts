@@ -1,23 +1,26 @@
 /**
- * Admin Panel Preview — types for the in-memory sample data.
+ * Admin Panel Preview — view-model types shared by the UI components, the workflow rules and the
+ * (replaceable) data source.
  *
  * Illustrative only. These are NOT the January Admin MVP data model or status codes (D4/D5 remain pending
- * Product Owner decisions); nothing here is persisted, sent to a server or used by the public website.
+ * Product Owner decisions). The January implementation is expected to map its API responses onto these
+ * view models (or adjust them) rather than reuse the simulated store.
  */
 
-export type PreviewRole = "super_admin" | "contributor";
+export type AdminRole = "super_admin" | "contributor";
 
-/** Illustrative workflow states for the preview. */
+/** Illustrative workflow states. To be aligned with the D5 decision before the January release. */
 export type SubmissionStatus =
   | "submitted" // awaiting provenance verification
   | "verified" // awaiting academic review
   | "approved" // awaiting explicit publication
-  | "published" // simulated publication
+  | "published"
   | "returned" // returned to the Contributor for correction
   | "rejected"
   | "cancelled";
 
-export interface SampleSubmission {
+/** One syllabus submission as the UI displays it. */
+export interface Submission {
   id: string;
   title: string;
   university: string;
@@ -25,10 +28,9 @@ export interface SampleSubmission {
   regulation: string;
   coverage: string;
   sourceType: string;
-  /** Shown as plain text only — never fetched or linked. */
+  /** Displayed as plain text only — never fetched or linked by the UI. */
   sourceReference: string;
   applicability: string;
-  /** Placeholder name only — no file exists and nothing is uploaded. */
   documentName: string;
   contributor: string;
   status: SubmissionStatus;
@@ -50,18 +52,20 @@ export interface AuditEntry {
   id: string;
   at: string;
   actor: string;
-  role: PreviewRole;
+  role: AdminRole;
   action: AuditAction;
   submissionId: string;
   reason?: string;
 }
 
-export interface PreviewState {
-  role: PreviewRole;
-  submissions: SampleSubmission[];
-  audit: AuditEntry[];
-  /** Counter for SAMPLE-#### ids of new simulated submissions. */
-  nextNumber: number;
+/** Choices offered by the submission form. Supplied by the data source (sample lists in the preview). */
+export interface ReferenceOptions {
+  universities: string[];
+  programmes: string[];
+  regulations: string[];
+  sourceTypes: string[];
+  /** Selectable documents. In the preview these are placeholders; the MVP would use a real file upload. */
+  documents: string[];
 }
 
 export interface NewSubmissionInput {
@@ -86,8 +90,17 @@ export type WorkflowActionKind =
   | "reject"
   | "publish";
 
+/** State held by the simulated preview store (prototype only). */
+export interface PreviewState {
+  role: AdminRole;
+  submissions: Submission[];
+  audit: AuditEntry[];
+  /** Counter for SAMPLE-#### ids of new simulated submissions. */
+  nextNumber: number;
+}
+
 export type PreviewAction =
-  | { type: "set-role"; role: PreviewRole }
+  | { type: "set-role"; role: AdminRole }
   | { type: "submit"; input: NewSubmissionInput }
   | { type: "workflow"; kind: WorkflowActionKind; id: string; reason?: string }
   | { type: "reset" };

@@ -1,32 +1,31 @@
 "use client";
 
-import { usePreview } from "@/lib/admin-preview/store";
-import type { PreviewRole } from "@/lib/admin-preview/types";
+import type { AdminRole } from "@/lib/admin-preview/types";
 import { cn } from "@/lib/cn";
+import { ROLE_LABELS } from "../ui/StatusPill";
 
-const ROLES: Array<{ id: PreviewRole; label: string }> = [
-  { id: "super_admin", label: "Super Admin" },
-  { id: "contributor", label: "Syllabus Contributor" },
-];
+const ROLES: AdminRole[] = ["super_admin", "contributor"];
 
-/** Switches the simulated viewpoint. There is no authentication in this preview. */
-export function RoleSwitcher() {
-  const { state, dispatch } = usePreview();
+/**
+ * Switches the simulated viewpoint (prototype only). There is no authentication in the preview; in the
+ * January MVP the role comes from the signed-in account and this control does not exist.
+ */
+export function RoleSwitcher({ role, onChange }: { role: AdminRole; onChange: (role: AdminRole) => void }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span id="role-switcher-label" className="text-xs font-semibold text-fg-secondary">
         Viewing as (simulated — no authentication):
       </span>
       <div role="radiogroup" aria-labelledby="role-switcher-label" className="inline-flex gap-1 rounded-card border border-line/10 bg-surface-inner/80 p-1">
-        {ROLES.map((role) => {
-          const active = state.role === role.id;
+        {ROLES.map((id) => {
+          const active = role === id;
           return (
             <button
-              key={role.id}
+              key={id}
               type="button"
               role="radio"
               aria-checked={active}
-              onClick={() => dispatch({ type: "set-role", role: role.id })}
+              onClick={() => onChange(id)}
               className={cn(
                 "rounded-control border px-3 py-1 text-xs font-semibold transition-colors",
                 active
@@ -34,7 +33,7 @@ export function RoleSwitcher() {
                   : "border-transparent text-fg-secondary hover:text-fg hover:bg-surface-hover/60",
               )}
             >
-              {role.label}
+              {ROLE_LABELS[id]}
             </button>
           );
         })}

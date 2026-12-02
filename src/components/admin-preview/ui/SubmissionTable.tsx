@@ -1,24 +1,29 @@
 "use client";
 
-import type { SampleSubmission } from "@/lib/admin-preview/types";
-import { formatTime } from "@/lib/admin-preview/workflow";
+import type { Submission } from "@/lib/admin-preview/types";
+import { formatTime } from "@/lib/admin-preview/format";
 import { cn } from "@/lib/cn";
-import { StatusPill } from "./StatusPill";
+import { StatusPill, type StatusLabels } from "./StatusPill";
 
-/** Table of sample submissions. Selecting a row shows its details below the table. */
+/** Table of submissions; selecting a reference calls `onSelect`. Reusable by the January Admin MVP. */
 export function SubmissionTable({
   submissions,
   selectedId,
   onSelect,
   caption,
+  emptyMessage = "No submissions in this view.",
+  statusLabels,
 }: {
-  submissions: SampleSubmission[];
+  submissions: Submission[];
   selectedId: string | null;
   onSelect: (id: string) => void;
   caption: string;
+  emptyMessage?: string;
+  /** Optional status wording override. */
+  statusLabels?: StatusLabels;
 }) {
   if (submissions.length === 0) {
-    return <p className="rounded-card border border-line/10 bg-surface-inner/60 p-4 text-sm text-fg-muted">No sample submissions in this view.</p>;
+    return <p className="rounded-card border border-line/10 bg-surface-inner/60 p-4 text-sm text-fg-muted">{emptyMessage}</p>;
   }
 
   return (
@@ -57,7 +62,7 @@ export function SubmissionTable({
                   {s.university}
                   <span className="block text-xs text-fg-muted">{s.programme} · {s.regulation}</span>
                 </td>
-                <td className="px-3 py-2"><StatusPill status={s.status} /></td>
+                <td className="px-3 py-2"><StatusPill status={s.status} labels={statusLabels} /></td>
                 <td className="px-3 py-2 whitespace-nowrap text-xs text-fg-muted">{formatTime(s.updatedAt)}</td>
               </tr>
             );

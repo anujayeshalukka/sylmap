@@ -2,7 +2,6 @@ import { Check, Minus } from "lucide-react";
 import { Card } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { typography } from "@/styles/tokens";
-import { PreviewPageHeader } from "./PreviewPageHeader";
 
 const MATRIX: Array<{ permission: string; superAdmin: boolean; contributor: boolean }> = [
   { permission: "Upload syllabus PDF and enter metadata", superAdmin: false, contributor: true },
@@ -23,15 +22,10 @@ function Mark({ allowed, label }: { allowed: boolean; label: string }) {
   );
 }
 
-/** Static overview of the two approved roles. */
-export function RolesView() {
+/** The two approved roles and their permissions (static content). Reusable as a help/overview page. */
+export function RolesOverview() {
   return (
     <>
-      <PreviewPageHeader
-        title="Roles"
-        description="The two roles planned for the January release, shown for illustration. This preview has no accounts and no login."
-      />
-
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Card className="flex flex-col gap-2 p-4">
           <h2 className={cn(typography.h3, "text-fg")}>Super Admin</h2>
@@ -39,7 +33,7 @@ export function RolesView() {
             <li>Held by the client. One individual account; credentials are never shared.</li>
             <li>Verifies provenance, conducts academic review, approves, returns or rejects, and explicitly publishes.</li>
             <li>Verification, approval and publication are recorded as separate actions.</li>
-            <li>Two-factor sign-in will be mandatory in the January release (not part of this preview).</li>
+            <li>Two-factor sign-in is mandatory for this role.</li>
           </ul>
         </Card>
         <Card className="flex flex-col gap-2 p-4">

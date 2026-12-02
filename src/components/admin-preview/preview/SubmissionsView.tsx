@@ -4,14 +4,14 @@ import { useState } from "react";
 import { Select } from "@/components/ui";
 import { usePreview } from "@/lib/admin-preview/store";
 import type { SubmissionStatus } from "@/lib/admin-preview/types";
-import { PreviewPageHeader } from "./PreviewPageHeader";
-import { STATUS_LABELS } from "./StatusPill";
-import { SubmissionDetail } from "./SubmissionDetail";
-import { SubmissionTable } from "./SubmissionTable";
+import { PageHeader } from "../ui/PageHeader";
+import { SubmissionTable } from "../ui/SubmissionTable";
+import { ConnectedSubmissionDetail } from "./ConnectedSubmissionDetail";
+import { PREVIEW_STATUS_LABELS } from "./previewLabels";
 
 const FILTERS: Array<{ value: SubmissionStatus | "all"; label: string }> = [
   { value: "all", label: "All statuses" },
-  ...(Object.keys(STATUS_LABELS) as SubmissionStatus[]).map((s) => ({ value: s, label: STATUS_LABELS[s] })),
+  ...(Object.keys(PREVIEW_STATUS_LABELS) as SubmissionStatus[]).map((s) => ({ value: s, label: PREVIEW_STATUS_LABELS[s] })),
 ];
 
 export function SubmissionsView() {
@@ -23,7 +23,7 @@ export function SubmissionsView() {
 
   return (
     <>
-      <PreviewPageHeader
+      <PageHeader
         title="Syllabus submissions"
         description="Sample submissions with illustrative metadata. Select a reference to see its details, history and the actions available to the current simulated role."
         actions={
@@ -38,9 +38,16 @@ export function SubmissionsView() {
           </label>
         }
       />
-      <SubmissionTable submissions={rows} selectedId={selectedId} onSelect={setSelectedId} caption="Sample syllabus submissions" />
+      <SubmissionTable
+        submissions={rows}
+        selectedId={selectedId}
+        onSelect={setSelectedId}
+        caption="Sample syllabus submissions"
+        emptyMessage="No sample submissions in this view."
+        statusLabels={PREVIEW_STATUS_LABELS}
+      />
       {selected ? (
-        <SubmissionDetail submission={selected} />
+        <ConnectedSubmissionDetail submission={selected} />
       ) : (
         <p className="text-sm text-fg-muted">Select a reference above to view its details.</p>
       )}

@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { Card, buttonClasses } from "@/components/ui";
+import { formatTime } from "@/lib/admin-preview/format";
 import { usePreview } from "@/lib/admin-preview/store";
 import type { SubmissionStatus } from "@/lib/admin-preview/types";
-import { formatTime } from "@/lib/admin-preview/workflow";
 import { cn } from "@/lib/cn";
 import { typography } from "@/styles/tokens";
-import { PreviewPageHeader } from "./PreviewPageHeader";
-import { StatCards } from "./StatCards";
-import { AUDIT_LABELS, StatusPill } from "./StatusPill";
+import { PageHeader } from "../ui/PageHeader";
+import { StatCards } from "../ui/StatCards";
+import { StatusPill } from "../ui/StatusPill";
+import { PREVIEW_AUDIT_LABELS, PREVIEW_STATUS_LABELS } from "./previewLabels";
 
 const WAITING_FOR: Record<"super_admin" | "contributor", SubmissionStatus[]> = {
   super_admin: ["submitted", "verified", "approved"],
@@ -24,12 +25,12 @@ export function DashboardView() {
 
   return (
     <>
-      <PreviewPageHeader
+      <PageHeader
         title="Dashboard"
         description="An illustration of how syllabus submissions and their review status could be summarised. All figures are sample data."
       />
 
-      <StatCards submissions={state.submissions} />
+      <StatCards submissions={state.submissions} caption="Sample figures" statusLabels={PREVIEW_STATUS_LABELS} />
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
         <Card className="flex flex-col gap-3 p-4">
@@ -37,10 +38,7 @@ export function DashboardView() {
             <h2 className={cn(typography.h3, "text-fg")}>
               {isAdmin ? "Waiting for the Super Admin" : "Returned to the Contributor"}
             </h2>
-            <Link
-              href={isAdmin ? "/admin-preview/review" : "/admin-preview/submissions"}
-              className={buttonClasses("neutral", "sm")}
-            >
+            <Link href={isAdmin ? "/admin-preview/review" : "/admin-preview/submissions"} className={buttonClasses("neutral", "sm")}>
               Open
             </Link>
           </div>
@@ -53,7 +51,7 @@ export function DashboardView() {
                   <span className="text-fg-body">
                     <span className="font-semibold">{s.id}</span> · {s.title}
                   </span>
-                  <StatusPill status={s.status} />
+                  <StatusPill status={s.status} labels={PREVIEW_STATUS_LABELS} />
                 </li>
               ))}
             </ul>
@@ -71,7 +69,7 @@ export function DashboardView() {
             {recent.map((a) => (
               <li key={a.id} className="flex flex-col text-sm">
                 <span className="text-fg-body">
-                  <span className="font-semibold">{AUDIT_LABELS[a.action]}</span> · {a.submissionId}
+                  <span className="font-semibold">{PREVIEW_AUDIT_LABELS[a.action]}</span> · {a.submissionId}
                 </span>
                 <span className="text-xs text-fg-muted">
                   {a.actor} · {formatTime(a.at)}

@@ -2,16 +2,23 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { adminPreviewNavigation } from "@/config/adminPreviewNavigation";
+import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { typography } from "@/styles/tokens";
 
-export function PreviewSidebar({ className }: { className?: string }) {
+export interface AdminNavItem {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+}
+
+/** Side navigation; marks the item matching the current path. Reusable by the January Admin MVP. */
+export function AdminNav({ items, label }: { items: AdminNavItem[]; label: string }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Admin Panel Preview" className={className}>
+    <nav aria-label={label}>
       <ul className="flex md:flex-col gap-1 overflow-x-auto md:overflow-visible pb-1 md:pb-0">
-        {adminPreviewNavigation.map((item) => {
+        {items.map((item) => {
           const Icon = item.icon;
           const active = pathname === item.href;
           return (

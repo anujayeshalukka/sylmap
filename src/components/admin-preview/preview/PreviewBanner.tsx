@@ -1,7 +1,7 @@
 import { FlaskConical } from "lucide-react";
 import { cn } from "@/lib/cn";
 
-/** Persistent notice shown on every Admin Panel Preview page. */
+/** Persistent notice shown on every Admin Panel Preview page (prototype only). */
 export function PreviewBanner({ className }: { className?: string }) {
   return (
     <div
@@ -20,5 +20,14 @@ export function PreviewBanner({ className }: { className?: string }) {
         </p>
       </div>
     </div>
+  );
+}
+
+/** Marks every sample record so it cannot be mistaken for real data (prototype only). */
+export function SampleTag() {
+  return (
+    <span className="inline-flex items-center rounded-full border border-warning/40 px-1.5 py-px text-micro font-bold uppercase tracking-wider text-warning">
+      Sample
+    </span>
   );
 }
